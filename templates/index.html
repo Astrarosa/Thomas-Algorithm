@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Thomas Algorithm – Numerical Methods</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <script>
+    MathJax = {
+      tex: { inlineMath: [['$','$'], ['\\(','\\)']], displayMath: [['$$','$$'],['\\[','\\]']] },
+      options: { skipHtmlTags: ['script','noscript','style','textarea','pre'] }
+    };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js" async></script>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="site-header">
+  <div class="header-inner">
+    <div class="header-tag">Numerical Methods · Topic 10</div>
+    <h1 class="site-title">Thomas Algorithm</h1>
+    <p class="site-subtitle">Tridiagonal Matrix Algorithm (TDMA)</p>
+  </div>
+  <div class="header-grid-bg"></div>
+</header>
+
+<main class="container">
+
+  <!-- NAV PILLS -->
+  <nav class="section-nav">
+    <a href="#discussion" class="nav-pill active">Discussion</a>
+    <a href="#examples" class="nav-pill">Examples</a>
+    <a href="#calculator" class="nav-pill">Calculator</a>
+  </nav>
+
+  <!-- ==================== DISCUSSION ==================== -->
+  <section id="discussion" class="card">
+    <div class="card-label">Mathematical Discussion</div>
+    <h2>What is the Thomas Algorithm?</h2>
+    <p>
+      The <strong>Thomas Algorithm</strong> (also called the <em>Tridiagonal Matrix Algorithm</em>, TDMA) is a
+      simplified form of <strong>Gaussian elimination</strong> applied specifically to systems of equations
+      whose coefficient matrix is <strong>tridiagonal</strong> — non-zero entries exist only on the main
+      diagonal, the subdiagonal (one below main), and the superdiagonal (one above main).
+    </p>
+    <p>Such a system appears in the numerical solution of BVPs, heat conduction, cubic spline interpolation, and more. Its structure is:</p>
+
+    <div class="math-block">
+      $$\begin{bmatrix}
+        b_1 & c_1 &        &        &   \\
+        a_2 & b_2 & c_2    &        &   \\
+            & a_3 & b_3    & c_3    &   \\
+            &     & \ddots & \ddots & c_{n-1} \\
+            &     &        & a_n    & b_n
+      \end{bmatrix}
+      \begin{bmatrix} x_1 \\ x_2 \\ x_3 \\ \vdots \\ x_n \end{bmatrix}
+      =
+      \begin{bmatrix} d_1 \\ d_2 \\ d_3 \\ \vdots \\ d_n \end{bmatrix}$$
+    </div>
+
+    <h3>Why use it?</h3>
+    <p>
+      General Gaussian elimination costs $\mathcal{O}(n^3)$ operations. Exploiting the tridiagonal structure,
+      the Thomas Algorithm runs in $\mathcal{O}(n)$ — a dramatic speedup for large $n$.
+    </p>
+
+    <h3>Algorithm Steps</h3>
+
+    <div class="algo-phases">
+      <div class="algo-phase phase-forward">
+        <div class="phase-label">Phase 1 — Forward Sweep</div>
+        <p>Eliminate the sub-diagonal entries by computing modified coefficients:</p>
+        <div class="math-block">
+          $$c'_1 = \frac{c_1}{b_1}, \qquad d'_1 = \frac{d_1}{b_1}$$
+        </div>
+        <p>For $i = 2, 3, \ldots, n$:</p>
+        <div class="math-block">
+          $$w_i = b_i - a_i \, c'_{i-1}$$
+          $$c'_i = \frac{c_i}{w_i}, \qquad d'_i = \frac{d_i - a_i\,d'_{i-1}}{w_i}$$
+        </div>
+        <p class="note">($c'_n$ is not needed; set to 0 by convention.)</p>
+      </div>
+
+      <div class="algo-phase phase-backward">
+        <div class="phase-label">Phase 2 — Back Substitution</div>
+        <p>Recover the solution from back to front:</p>
+        <div class="math-block">
+          $$x_n = d'_n$$
+        </div>
+        <p>For $i = n-1, n-2, \ldots, 1$:</p>
+        <div class="math-block">
+          $$x_i = d'_i - c'_i \, x_{i+1}$$
+        </div>
+      </div>
+    </div>
+
+    <h3>Stability Condition</h3>
+    <p>The algorithm is stable (no pivoting needed) when the matrix is <strong>strictly diagonally dominant</strong>:</p>
+    <div class="math-block">
+      $$|b_i| > |a_i| + |c_i| \quad \text{for all } i$$
+    </div>
+    <p>or when the matrix is <strong>symmetric positive definite</strong>. Under these conditions $w_i \neq 0$ throughout the sweep.</p>
+  </section>
+
+  <!-- ==================== EXAMPLES ==================== -->
+  <section id="examples" class="card">
+    <div class="card-label">Worked Examples</div>
+    <h2>Step-by-Step Solutions</h2>
+
+    <!-- EXAMPLE 1 -->
+    <div class="example-block">
+      <div class="example-badge">Example 1</div>
+      <h3>3×3 Tridiagonal System</h3>
+      <p>Solve the following system:</p>
+      <div class="math-block">
+        $$\begin{bmatrix}
+          2 & -1 & 0 \\
+          -1 & 3 & -1 \\
+          0 & -1 & 2
+        \end{bmatrix}
+        \begin{bmatrix} x_1 \\ x_2 \\ x_3 \end{bmatrix}
+        =
+        \begin{bmatrix} 1 \\ 8 \\ 1 \end{bmatrix}$$
+      </div>
+
+      <p><strong>Diagonals:</strong> $b = [2,\,3,\,2]$, $a = [-1,\,-1]$, $c = [-1,\,-1]$, $d = [1,\,8,\,1]$</p>
+
+      <div class="steps-grid">
+        <div class="step-col">
+          <h4>Forward Sweep</h4>
+          <div class="step">
+            <div class="step-num">i = 1</div>
+            <div class="math-block small">
+              $$c'_1 = \frac{-1}{2} = -0.5$$
+              $$d'_1 = \frac{1}{2} = 0.5$$
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">i = 2</div>
+            <div class="math-block small">
+              $$w_2 = 3 - (-1)(-0.5) = 3 - 0.5 = 2.5$$
+              $$c'_2 = \frac{-1}{2.5} = -0.4$$
+              $$d'_2 = \frac{8 - (-1)(0.5)}{2.5} = \frac{8.5}{2.5} = 3.4$$
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">i = 3</div>
+            <div class="math-block small">
+              $$w_3 = 2 - (-1)(-0.4) = 2 - 0.4 = 1.6$$
+              $$d'_3 = \frac{1 - (-1)(3.4)}{1.6} = \frac{4.4}{1.6} = 2.75$$
+            </div>
+          </div>
+        </div>
+
+        <div class="step-col">
+          <h4>Back Substitution</h4>
+          <div class="step">
+            <div class="step-num">i = 3</div>
+            <div class="math-block small">
+              $$x_3 = d'_3 = 2.75$$
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">i = 2</div>
+            <div class="math-block small">
+              $$x_2 = d'_2 - c'_2 \cdot x_3 = 3.4 - (-0.4)(2.75) = 3.4 + 1.1 = 4.5$$
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">i = 1</div>
+            <div class="math-block small">
+              $$x_1 = d'_1 - c'_1 \cdot x_2 = 0.5 - (-0.5)(4.5) = 0.5 + 2.25 = 2.75$$
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="result-box">
+        <strong>Solution:</strong> $x_1 = 2.75,\quad x_2 = 4.5,\quad x_3 = 2.75$
+      </div>
+
+      <div class="verify-block">
+        <strong>Verification:</strong>
+        <ul>
+          <li>Row 1: $2(2.75) + (-1)(4.5) = 5.5 - 4.5 = 1$ ✓</li>
+          <li>Row 2: $(-1)(2.75) + 3(4.5) + (-1)(2.75) = -2.75 + 13.5 - 2.75 = 8$ ✓</li>
+          <li>Row 3: $(-1)(4.5) + 2(2.75) = -4.5 + 5.5 = 1$ ✓</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- EXAMPLE 2 -->
+    <div class="example-block">
+      <div class="example-badge">Example 2</div>
+      <h3>4×4 Heat Conduction System</h3>
+      <p>
+        A 1D steady-state heat conduction problem with uniform spacing $h = 0.25$ yields the system
+        $-T_{i-1} + 2T_i - T_{i+1} = h^2 Q$ with $Q = 100$, so $h^2 Q = 6.25$. Interior nodes $i = 1,2,3,4$
+        with boundary conditions $T_0 = T_5 = 0$:
+      </p>
+      <div class="math-block">
+        $$\begin{bmatrix}
+          2 & -1 &  0 &  0 \\
+         -1 &  2 & -1 &  0 \\
+          0 & -1 &  2 & -1 \\
+          0 &  0 & -1 &  2
+        \end{bmatrix}
+        \mathbf{T} =
+        \begin{bmatrix} 6.25 \\ 6.25 \\ 6.25 \\ 6.25 \end{bmatrix}$$
+      </div>
+
+      <p><strong>Diagonals:</strong> $b=[2,2,2,2]$, $a=[-1,-1,-1]$, $c=[-1,-1,-1]$, $d=[6.25,6.25,6.25,6.25]$</p>
+
+      <div class="steps-grid">
+        <div class="step-col">
+          <h4>Forward Sweep</h4>
+          <div class="step">
+            <div class="step-num">i = 1</div>
+            <div class="math-block small">
+              $$c'_1 = \frac{-1}{2} = -0.5,\quad d'_1 = \frac{6.25}{2} = 3.125$$
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">i = 2</div>
+            <div class="math-block small">
+              $$w_2 = 2 - (-1)(-0.5) = 1.5$$
+              $$c'_2 = \frac{-1}{1.5} \approx -0.6\overline{6},\quad d'_2 = \frac{6.25+3.125}{1.5} = \frac{9.375}{1.5} = 6.25$$
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">i = 3</div>
+            <div class="math-block small">
+              $$w_3 = 2 - (-1)(-0.6\overline{6}) = 1.\overline{3}$$
+              $$c'_3 = \frac{-1}{1.\overline{3}} = -0.75,\quad d'_3 = \frac{6.25+6.25}{1.\overline{3}} = \frac{12.5}{1.\overline{3}} = 9.375$$
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">i = 4</div>
+            <div class="math-block small">
+              $$w_4 = 2 - (-1)(-0.75) = 1.25$$
+              $$d'_4 = \frac{6.25+9.375}{1.25} = \frac{15.625}{1.25} = 12.5$$
+            </div>
+          </div>
+        </div>
+
+        <div class="step-col">
+          <h4>Back Substitution</h4>
+          <div class="step">
+            <div class="step-num">i = 4</div>
+            <div class="math-block small">$$T_4 = 12.5$$</div>
+          </div>
+          <div class="step">
+            <div class="step-num">i = 3</div>
+            <div class="math-block small">
+              $$T_3 = 9.375 - (-0.75)(12.5) = 9.375 + 9.375 = 18.75$$
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">i = 2</div>
+            <div class="math-block small">
+              $$T_2 = 6.25 - (-0.6\overline{6})(18.75) = 6.25 + 12.5 = 18.75$$
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">i = 1</div>
+            <div class="math-block small">
+              $$T_1 = 3.125 - (-0.5)(18.75) = 3.125 + 9.375 = 12.5$$
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="result-box">
+        <strong>Solution:</strong> $T_1 = 12.5,\quad T_2 = 18.75,\quad T_3 = 18.75,\quad T_4 = 12.5$
+      </div>
+      <p class="note">This symmetric parabolic profile is physically expected — the temperature peaks at the centre of the rod.</p>
+    </div>
+  </section>
+
+  <!-- ==================== CALCULATOR ==================== -->
+  <section id="calculator" class="card">
+    <div class="card-label">Interactive Calculator</div>
+    <h2>Solve Your System</h2>
+    <p>Enter the diagonals of your tridiagonal matrix and the right-hand side vector. Separate values with commas.</p>
+
+    <div class="calc-form">
+      <div class="calc-row">
+        <label>
+          <span class="diag-dot dot-sub"></span>
+          Sub-diagonal <em>a</em> <small>(n−1 values)</small>
+        </label>
+        <input type="text" id="inp-a" placeholder="e.g.  -1, -1" />
+      </div>
+      <div class="calc-row">
+        <label>
+          <span class="diag-dot dot-main"></span>
+          Main diagonal <em>b</em> <small>(n values)</small>
+        </label>
+        <input type="text" id="inp-b" placeholder="e.g.  2, 3, 2" />
+      </div>
+      <div class="calc-row">
+        <label>
+          <span class="diag-dot dot-super"></span>
+          Super-diagonal <em>c</em> <small>(n−1 values)</small>
+        </label>
+        <input type="text" id="inp-c" placeholder="e.g.  -1, -1" />
+      </div>
+      <div class="calc-row">
+        <label>
+          <span class="diag-dot dot-rhs"></span>
+          Right-hand side <em>d</em> <small>(n values)</small>
+        </label>
+        <input type="text" id="inp-d" placeholder="e.g.  1, 8, 1" />
+      </div>
+
+      <div class="calc-actions">
+        <button class="btn-solve" onclick="solve()">Solve System</button>
+        <button class="btn-example" onclick="loadExample(1)">Load Example 1</button>
+        <button class="btn-example" onclick="loadExample(2)">Load Example 2</button>
+        <button class="btn-clear" onclick="clearAll()">Clear</button>
+      </div>
+    </div>
+
+    <div id="error-box" class="error-box" style="display:none"></div>
+
+    <div id="result-section" style="display:none">
+      <div class="result-header">Results</div>
+
+      <div id="solution-display" class="solution-display"></div>
+
+      <div class="steps-toggle">
+        <button class="btn-toggle" onclick="toggleSteps()">
+          <span id="toggle-label">▶ Show Step-by-Step</span>
+        </button>
+      </div>
+
+      <div id="steps-panel" style="display:none">
+        <div class="steps-table-wrap">
+          <h4>Forward Sweep</h4>
+          <table class="steps-table" id="fwd-table">
+            <thead>
+              <tr>
+                <th>i</th><th>$w_i$</th><th>$c'_i$</th><th>$d'_i$</th>
+              </tr>
+            </thead>
+            <tbody id="fwd-body"></tbody>
+          </table>
+
+          <h4 style="margin-top:1.5rem">Back Substitution</h4>
+          <table class="steps-table" id="bwd-table">
+            <thead>
+              <tr><th>i</th><th>$x_i$</th></tr>
+            </thead>
+            <tbody id="bwd-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <p>Thomas Algorithm · PIT Numerical Methods Project · Flask + MathJax</p>
+</footer>
+
+<script src="/static/js/main.js"></script>
+</body>
+</html>
